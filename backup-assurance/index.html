@@ -1,6 +1,6 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Recovery Monitor | Backup assurance</title><style>
 :root{--ink:#132e3a;--muted:#4c6770;--line:#d0dedb;--bg:#eff4f2;--accent:#0b635c}*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 'Segoe UI',Arial,sans-serif}header{background:#122f37;color:white;padding:15px max(5%,calc((100vw - 1150px)/2));display:flex;justify-content:space-between;align-items:center;gap:16px}header strong{font-size:19px}header span{color:#b9dbd1;font-size:14px}main{max-width:1200px;margin:auto;padding:30px 24px 60px}h1{font-size:clamp(30px,5vw,54px);letter-spacing:-.055em;margin:0}h2{font-size:24px;letter-spacing:-.035em;margin:0 0 10px}h3{font-size:17px;margin:15px 0 6px}p{margin:6px 0 15px;color:var(--muted)}button,select,input{font:inherit;color:inherit}button,select,input{padding:8px 11px;border:1px solid #a7bdb7;border-radius:5px;background:white}button{cursor:pointer}button:hover,button:focus-visible{border-color:var(--accent);background:#e1f2e9}button[aria-pressed=true],.primary{color:#fff;background:var(--accent);border-color:var(--accent)}.primary:hover{background:#17473f}button:disabled{opacity:.55;cursor:wait}.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin:22px 0}.stats button{text-align:left;padding:15px}.stats b{display:block;font-size:32px;line-height:1.2}.layout{display:grid;grid-template-columns:minmax(210px,1fr) minmax(0,3fr);gap:16px}.panel{background:#fff;border:1px solid var(--line);border-radius:10px;padding:22px}.list button{display:block;width:100%;text-align:left;margin:6px 0;padding:10px}.list small{display:block}.tabs{display:flex;gap:5px;flex-wrap:wrap;border-block:1px solid var(--line);padding:10px 0;margin:15px 0}.tabs button{font-size:14px}.badge{display:inline-block;border-radius:15px;padding:2px 9px;font-size:13px;font-weight:650}.Met{background:#daf1df;color:#155331}.Gap{background:#ffe3d8;color:#853612}.Unknown{background:#fff0c8;color:#674d00}.check{padding:12px 0;border-bottom:1px solid var(--line);display:flex;align-items:flex-start;justify-content:space-between;gap:12px}.check small{display:block;color:var(--muted)}.fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(155px,1fr));gap:10px}label{display:grid;gap:3px;font-size:14px}input,select{max-width:100%;width:100%}fieldset{border:1px solid var(--line);margin:10px 0;padding:12px}legend{font-weight:650}output,pre{display:block;white-space:pre-wrap;overflow-wrap:anywhere;font:inherit}#announce{color:#19594e;min-height:1.5em}footer{font-size:14px;color:var(--muted);margin-top:18px}code{font-size:12px}button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid #26a790} @media(max-width:750px){main{padding:18px 12px}.stats{grid-template-columns:1fr 1fr;gap:7px}.layout{grid-template-columns:1fr}.panel{padding:15px}.list{display:grid;grid-template-columns:1fr 1fr;gap:5px}.list button{margin:0}}
-</style></head><body><header><strong>Recovery Monitor</strong><span>Backup assurance / Prototype</span></header><main><h1>Backup assurance</h1><p>Review copy independence, restore performance and compliance evidence for each workload.</p><section class="stats" id="stats" aria-label="Filter workloads"></section><div class="layout"><aside class="panel"><h2>Workloads</h2><nav class="list" id="list" aria-label="Workloads"></nav></aside><section class="panel" id="detail" aria-label="Workload details"></section></div><output id="announce" aria-live="polite"></output><footer>Synthetic assessment data · Timestamps in UTC · Changes saved in this browser · No production backup connection</footer></main><script>
+.inventory{margin:0 0 18px}.scroll{overflow-x:auto}.inventory table{width:100%;border-collapse:collapse;text-align:left}.inventory th,.inventory td{padding:9px;border-bottom:1px solid var(--line)}.inventory th{font-size:14px}.inventory td button{color:var(--accent)}.inventory p{margin-bottom:8px}</style></head><body><header><strong>Recovery Monitor</strong><span>Backup assurance / Prototype</span></header><main><h1>Backup assurance</h1><p>Review copy independence, restore performance and compliance evidence for each workload.</p><section class="stats" id="stats" aria-label="Filter workloads"></section><section class="panel inventory" aria-labelledby="immutable-heading"><h2 id="immutable-heading">Immutable backups</h2><p>Recorded vault locations and retention locks across all workloads. Select a workload to edit its copies.</p><div id="locks"></div></section><div class="layout"><aside class="panel"><h2>Workloads</h2><nav class="list" id="list" aria-label="Workloads"></nav></aside><section class="panel" id="detail" aria-label="Workload details"></section></div><output id="announce" aria-live="polite"></output><footer>Synthetic assessment data · Timestamps in UTC · Changes saved in this browser · No production backup connection</footer></main><script>
 const sampleDate = "2026-12-09";
 const policies = ["Protection arrangements", "Retention and expiry", "Overseas transfer safeguards"];
 function sample(name, n) {
@@ -8,19 +8,43 @@ function sample(name, n) {
   return {name, copies:[
     {role:"Original",medium:"Disk",site:"Primary",admin:"Operations",protected:false},
     {role:"Backup",medium:"Disk",site:"Primary",admin:"Operations",protected:false},
-    {role:"Backup",medium:same?"Disk":"Tape",site:same?"Primary":"Secondary",admin:same?"Operations":"Vault team",protected:!same}],
+    {role:"Backup",medium:same?"Disk":"Tape",site:same?"Primary":"Secondary",admin:same?"Operations":"Vault team",protection:same?"None":"Immutable",location:same?"Singapore · Primary array":"Singapore · West vault / "+["FIN","ORD","CRM","WMS"][n],retainUntil:same?"":["","2027-01-08T16:00","2027-03-09T16:00","2027-12-09T16:00"][n]}],
     point:n===1?"2026-12-09T04:00":"2026-12-09T08:00", outage:"2026-12-09T10:00", restored:"2026-12-09T15:00",rpo:4,rto:8,accepted:true,
     controls:policies.map((label,i)=>({label,state:n===2&&i===2?"Unknown":"Met",ref:n===2&&i===2?"":"DEMO-"+(n+1)+"-P"+(i+1),date:sampleDate,owner:["Security lead","Records owner","Privacy lead"][i]})),approval:""};
 }
 const seed = () => [sample("Finance archive",0),sample("Order processing",1),sample("Customer records",2),sample("Warehouse inventory",3)];
-function assess(w){
+const protectionModes = ["None","Offline","Immutable","Offline and immutable","Unconfirmed"];
+function protectionOf(copy) {
+  return copy.protection ?? (copy.protected ? "Unconfirmed" : "None");
+}
+function immutable(copy) {
+  return ["Immutable","Offline and immutable"].includes(protectionOf(copy));
+}
+function retention(copy, now = Date.now()) {
+  const end = copy.retainUntil ? Date.parse(copy.retainUntil + "Z") : NaN;
+  if (!Number.isFinite(end)) return {label:"Expiry unknown",style:"Unknown",active:false};
+  if (end <= now) return {label:"Expired",style:"Gap",active:false};
+  const days = Math.ceil((end - now) / 86400000);
+  return {label:days <= 30 ? "Expires within 30 days" : "Active",style:days <= 30 ? "Unknown" : "Met",active:true};
+}
+function protectionCheck(primary, backups, now) {
+  if (!primary) return "Unknown";
+  const independent = backups.filter(copy => copy.admin !== primary.admin);
+  if (independent.some(copy => ["Offline","Offline and immutable"].includes(protectionOf(copy)) ||
+      (immutable(copy) && copy.location?.trim() && retention(copy, now).active))) return "Met";
+  if (independent.some(copy => protectionOf(copy) === "Unconfirmed" ||
+      (immutable(copy) && (retention(copy, now).label === "Expiry unknown" ||
+      (retention(copy, now).active && !copy.location?.trim()))))) return "Unknown";
+  return "Gap";
+}
+function assess(w, now = Date.now()){
  const checks=[], add=(label,state,note,id)=>checks.push({label,state,note,id});
  const state=b=>b?"Met":"Gap";
  const mapped=w.copies, backups=mapped.filter(c=>c.role==="Backup"), primary=mapped.find(c=>c.role==="Original");
  add("Three total copies",state(!!primary&&backups.length>=2),mapped.length+" inventory entries","C1");
  add("Two storage media",state(new Set(mapped.map(c=>c.medium)).size>=2),"Media: "+[...new Set(mapped.map(c=>c.medium))].join(", "),"C2");
  add("Offsite backup",state(primary&&backups.some(c=>c.site!==primary.site)),"Sites: "+[...new Set(mapped.map(c=>c.site))].join(", "),"C3");
- add("Independent protected copy",state(primary&&backups.some(c=>c.admin!==primary.admin&&c.protected)),"Pilot criterion: offline or immutable backup with separate administration.","C4");
+ add("Independent protected copy",protectionCheck(primary,backups,now),"Requires independent administration and either offline storage or an active immutable lock with a recorded location.","C4");
  const dt=v=>v?Date.parse(v+"Z"):NaN;
  for(const [label,a,b,target,id] of [["Recovery point",w.point,w.outage,w.rpo,"R1"],["Recovery time",w.outage,w.restored,w.rto,"R2"]]){
  const hours=(dt(b)-dt(a))/3600000, valid=Number.isFinite(hours)&&hours>=0&&Number.isFinite(target)&&target>=0;
@@ -36,7 +60,7 @@ const key="backup-assurance-demo-v1", labels={All:"All workloads",Gap:"Control g
 const tabs=["Overview","Copies","Restore drill","Compliance","Review"];
 const el=id=>document.getElementById(id), escapeHTML=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"})[c]);
 let ws=seed(),filter="All",selected=1,tab="Overview",draft="",revision=0;
-try{const saved=JSON.parse(localStorage.getItem(key));if(Array.isArray(saved)&&saved.length===4){saved.forEach(assess);ws=saved}}catch{}
+try{const saved=JSON.parse(localStorage.getItem(key));if(Array.isArray(saved)&&saved.length===4){saved.forEach(w=>assess(w));ws=saved}}catch{}
 function announce(s){el("announce").textContent=s}
 function persist(){try{localStorage.setItem(key,JSON.stringify(ws));return true}catch{return false}}
 function pill(state){return '<span class="badge '+state+'">'+({Unknown:"Needs evidence",Met:"Met",Gap:"Gap"}[state])+'</span>'}
@@ -44,7 +68,27 @@ function field(label,name,val,type="text"){return '<label>'+label+'<input name="
 function choice(label,name,val,options){return '<label>'+label+'<select name="'+name+'">'+options.map(v=>'<option '+(String(val)===v?'selected':'')+'>'+escapeHTML(v)+'</option>').join("")+'</select></label>'}
 function checksHTML(checks){return checks.map(c=>'<div class="check"><div><b>'+escapeHTML(c.label)+'</b> <code>'+c.id+'</code><small>'+escapeHTML(c.note)+'</small></div>'+pill(c.state)+'</div>').join("")}
 function editor(content){return '<form id="edit">'+content+'<button class="primary">Save and evaluate</button></form>'}
+function drawLocks(){
+ const rows=[];
+ ws.forEach((w,wi)=>w.copies.forEach((c,i)=>{
+   if(c.role!=="Backup" || !immutable(c)) return;
+   rows.push({w,wi,c,i});
+ }));
+ rows.sort((a,b)=>(a.c.retainUntil||"").localeCompare(b.c.retainUntil||""));
+ const content=rows.map(({w,wi,c,i})=>{
+   const lock=retention(c);
+   return '<tr><td><button data-lock="'+wi+'" data-index="'+i+'">'+escapeHTML(w.name)+'</button></td><td>Copy '+(i+1)+'</td><td>'+escapeHTML(c.location||"Location unknown")+'</td><td>'+escapeHTML(c.retainUntil?.replace("T"," ")||"Unknown")+'</td><td><span class="badge '+lock.style+'">'+lock.label+'</span></td></tr>';
+ }).join("");
+ el("locks").innerHTML=content?'<div class="scroll"><table><thead><tr><th>Workload</th><th>Backup</th><th>Vault location</th><th>Retention expires (UTC)</th><th>Lock status</th></tr></thead><tbody>'+content+'</tbody></table></div>':'<p>No copies explicitly marked immutable. Open Copies to record a lock.</p>';
+}
+function backupFields(c,i){
+ if(c.role!=="Backup") return "";
+ return choice("Protection mode","protection"+i,protectionOf(c),protectionModes)
+   +field("Vault or repository location","location"+i,c.location||"")
+   +field("Immutable retention expires (UTC)","retainUntil"+i,c.retainUntil||"","datetime-local");
+}
 function draw(){
+ drawLocks();
  const results=ws.map(w=>status(assess(w))),visible=ws.map((_,i)=>i).filter(i=>filter==="All"||results[i]===filter);
  el("stats").innerHTML=Object.entries(labels).map(([k,v])=>'<button data-filter="'+k+'" aria-pressed="'+(filter===k)+'"><b>'+(k==="All"?ws.length:results.filter(x=>x===k).length)+'</b>'+v+'</button>').join("");
  if(!visible.includes(selected))selected=visible[0]??-1;
@@ -53,7 +97,7 @@ function draw(){
  const w=ws[selected],cs=assess(w),state=status(cs);
  let body="";
  if(tab==="Overview")body='<h3>Control results</h3>'+checksHTML(cs);
- if(tab==="Copies")body=editor(w.copies.map((c,i)=>'<fieldset><legend>'+c.role+' · Copy '+(i+1)+'</legend><div class="fields">'+choice("Storage medium","medium"+i,c.medium,["Disk","Tape","Object storage"])+choice("Site","site"+i,c.site,["Primary","Secondary"])+choice("Administration","admin"+i,c.admin,["Operations","Vault team"])+choice("Offline or immutable","protected"+i,c.protected?"Yes":"No",["No","Yes"])+'</div></fieldset>').join("")+'<p>Each row represents a separate inventory entry. Add or remove a backup to test the copy count.</p><button type="button" data-copy="add">Add backup</button> '+(w.copies.length>1?'<button type="button" data-copy="remove">Remove last backup</button> ':''));
+ if(tab==="Copies")body=editor(w.copies.map((c,i)=>'<fieldset id="copy-'+i+'" tabindex="-1"><legend>'+c.role+' · Copy '+(i+1)+'</legend><div class="fields">'+choice("Storage medium","medium"+i,c.medium,["Disk","Tape","Object storage"])+choice("Site","site"+i,c.site,["Primary","Secondary"])+choice("Administration","admin"+i,c.admin,["Operations","Vault team"])+backupFields(c,i)+'</div></fieldset>').join("")+'<p>Enter the vault name and region for each backup. For immutable copies, enter the UTC time when the retention lock ends. Unconfirmed marks older records that need their protection mode checked.</p><button type="button" data-copy="add">Add backup</button> '+(w.copies.length>1?'<button type="button" data-copy="remove">Remove last backup</button> ':''));
  if(tab==="Restore drill")body=editor('<div class="fields">'+field("Newest usable point (UTC)","point",w.point,"datetime-local")+field("Simulated outage (UTC)","outage",w.outage,"datetime-local")+field("Service accepted (UTC)","restored",w.restored,"datetime-local")+field("RPO target (hours)","rpo",w.rpo,"number")+field("RTO target (hours)","rto",w.rto,"number")+choice("Owner accepted transaction","accepted",w.accepted?"Yes":"Pending",["Yes","Pending"])+'</div><p>RPO measures the age of recoverable data at outage. RTO measures elapsed time until service acceptance.</p>')+checksHTML(cs.filter(c=>c.id.startsWith("R")));
  if(tab==="Compliance")body=editor('<p>Singapore PDPA example covering sections 24–26. Record the reviewer’s assessment for this workload. Use synthetic evidence references.</p>'+w.controls.map((c,i)=>'<fieldset><legend>'+c.label+'</legend><div class="fields">'+choice("Reviewer assessment","state"+i,c.state,["Unknown","Gap","Met"])+field("Evidence reference","ref"+i,c.ref)+field("Evidence date","date"+i,c.date,"date")+field("Control owner","owner"+i,c.owner)+'</div></fieldset>').join(""));
  if(tab==="Review")body='<h3>Evidence review</h3><p>'+cs.filter(c=>c.state==="Met").length+' of '+cs.length+' controls met. Review each exception before accepting this sample assessment.</p>'+checksHTML(cs.filter(c=>c.state!=="Met"))+'<h3>AI review draft</h3><p>Generate a plain-language draft with a supported on-device browser model. Control results remain fixed.</p><button id="ai">Generate AI draft</button><pre id="draft">'+escapeHTML(draft)+'</pre><form id="sign"><label>Reviewer name or demo alias<input required maxlength="80" name="reviewer" value="'+escapeHTML(w.approval)+'"></label><p>Records review of the displayed findings, including unresolved items.</p><button>Record review</button></form><p>'+escapeHTML(w.approval?"Reviewed by "+w.approval:"Awaiting review")+'</p><button id="export">Download evidence JSON</button>';
@@ -61,16 +105,18 @@ function draw(){
 }
 function inputs(w){
  const f=new FormData(el("edit")),v=k=>String(f.get(k)??"").trim();
- if(tab==="Copies")w.copies.forEach((c,i)=>{for(const k of ["medium","site","admin"])c[k]=v(k+i);c.protected=v("protected"+i)==="Yes"});
+ if(tab==="Copies")w.copies.forEach((c,i)=>{for(const k of ["medium","site","admin"])c[k]=v(k+i);if(c.role==="Backup"){c.protection=v("protection"+i);c.location=v("location"+i);c.retainUntil=immutable(c)?v("retainUntil"+i):"";delete c.protected}});
  if(tab==="Restore drill"){for(const k of ["point","outage","restored"])w[k]=v(k);for(const k of ["rpo","rto"])w[k]=v(k)===""?null:Number(v(k));w.accepted=v("accepted")==="Yes"}
  if(tab==="Compliance")w.controls.forEach((c,i)=>{for(const k of ["state","date","ref","owner"])c[k]=v(k+i)});
 }
 function changed(){ws[selected].approval="";revision++;draft="";const saved=persist();draw();announce(saved?"Saved. Control results recalculated.":"Updated for this session. Browser storage is unavailable.")}
 document.addEventListener("submit",e=>{e.preventDefault();if(e.target.id==="edit"){inputs(ws[selected]);changed()}else if(e.target.id==="sign"){const name=new FormData(e.target).get("reviewer").trim();if(!name)return;ws[selected].approval=name;const ok=persist();draw();announce(ok?"Review recorded.":"Review recorded for this session only.")}});
 document.addEventListener("click",async e=>{const b=e.target.closest("button");if(!b)return;const d=b.dataset;
+ if(d.lock!==undefined){revision++;draft="";filter="All";selected=Number(d.lock);tab="Copies";draw();el("copy-"+d.index)?.focus();return}
  if(d.filter||d.w!==undefined||d.tab){revision++;draft="";announce("");if(d.filter)filter=d.filter;if(d.w!==undefined)selected=Number(d.w);if(d.tab)tab=d.tab;draw();return}
  const w=ws[selected];if(d.copy){inputs(w);if(d.copy==="add")w.copies.push({role:"Backup",medium:"Disk",site:"Primary",admin:"Operations",protected:false});else if(w.copies.length>1)w.copies.pop();changed()}
  if(b.id==="export"){const blob=new Blob([JSON.stringify({workload:w,results:assess(w),source:"Synthetic pilot",exported:new Date().toISOString()},null,2)],{type:"application/json"}),a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=w.name.replaceAll(" ","-")+"-evidence.json";a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)}
  if(b.id==="ai"){const rev=revision;let session;b.disabled=true;const show=t=>{if(revision===rev){draft=t;el("draft").textContent=t}};try{if(!globalThis.LanguageModel)throw Error("This browser does not expose an on-device language model. Use a supported desktop Chrome environment to generate a draft.");if(await LanguageModel.availability()==="unavailable")throw Error("The browser model is unavailable on this device.");show("Preparing the on-device model…");session=await LanguageModel.create();const results=assess(w).map(({id,label,state})=>({id,label,state}));const result=await session.prompt("Draft a short backup review from this JSON. Cite each control by its ID. Describe gaps and missing evidence. Do not claim legal compliance. "+JSON.stringify(results));show("AI draft for reviewer verification\n\n"+result)}catch(err){show("AI draft unavailable. "+err.message)}finally{session?.destroy();b.disabled=false}}
 });draw();
+setInterval(()=>{if(document.hidden)return;if(tab==="Overview"&&!el("detail").contains(document.activeElement))draw();else drawLocks()},60000);
 </script></body></html>
