@@ -116,14 +116,13 @@
       letter-spacing: -.045em;
     }
 
-    .quote ul {
-      margin: 1.25rem 0 0;
-      padding-left: 1.2rem;
-      color: var(--muted);
-    }
-
-    .quote li + li { margin-top: .75rem; }
-    .quote li::marker { color: var(--mint); }
+    nav { display: flex; flex-wrap: wrap; gap: .75rem 1.25rem; }
+    details { border-top: 1px solid var(--line); padding: .85rem 0; }
+    summary { cursor: pointer; color: var(--mint); font-weight: 600; }
+    summary:focus-visible { outline: 3px solid white; outline-offset: 4px; }
+    .quote p { color: var(--muted); }
+    .service-link { display: inline-block; margin-top: 1rem; }
+    a:hover, summary:hover { text-decoration: underline; }
 
     .services {
       padding-block: 2.5rem 4rem;
@@ -153,7 +152,9 @@
   <header class="wrap">
     <div class="brand"><b>Rachel</b> IT Solutions</div>
     <nav aria-label="Main navigation">
-      <a href="#services">Our services</a>
+      <a href="#services">Services</a>
+      <a href="#quote-guide">Quote guide</a>
+      <a href="#contact">Contact</a>
     </nav>
   </header>
 
@@ -167,18 +168,24 @@
           and plan how to bring your business systems back after an outage.
         </p>
         <a class="button"
-           href="https://wa.me/6587213530?text=Hi%20Rachel%20IT%20Solutions%2C%20I%27d%20like%20a%20quote%20for%20my%20business.">
+           href="https://wa.me/6589861167?text=Hi%20Rachel%20IT%20Solutions%2C%20I%27d%20like%20a%20quote%20for%20my%20business.">
           Request a quote on WhatsApp
         </a>
       </div>
 
-      <aside class="quote" aria-labelledby="quote-heading">
-        <h2 id="quote-heading">What should your quote cover?</h2>
-        <ul>
-          <li>Which files, applications or servers does your team rely on?</li>
-          <li>How do you back them up today?</li>
-          <li>After an outage, what needs to come back online first?</li>
-        </ul>
+      <aside class="quote" id="quote-guide" aria-labelledby="quote-heading">
+        <h2 id="quote-heading">What do you need to protect?</h2>
+        <p>Choose a question to start your quote.</p>
+        <details name="guide">
+          <summary>How do I recover lost files?</summary>
+          <p>A backup lets you restore an earlier copy. Tell us where your files live and how often they change.</p>
+          <a href="https://wa.me/6589861167?text=Hi%20Rachel%20IT%20Solutions%2C%20I'd%20like%20a%20backup%20quote.%20My%20files%20are%20stored%20on%20">Discuss backups on WhatsApp</a>
+        </details>
+        <details name="guide">
+          <summary>How do I get back online after an outage?</summary>
+          <p>A recovery plan sets out which systems to restart first. Tell us which application your team needs most and how soon you need it working.</p>
+          <a href="https://wa.me/6589861167?text=Hi%20Rachel%20IT%20Solutions%2C%20I'd%20like%20a%20disaster%20recovery%20quote.%20The%20system%20we%20need%20back%20first%20is%20">Discuss recovery on WhatsApp</a>
+        </details>
       </aside>
     </section>
 
@@ -192,6 +199,7 @@
             to go? We help you set up backups around what you need to restore
             and how often your data changes.
           </p>
+          <a class="service-link" href="https://wa.me/6589861167?text=Hi%20Rachel%20IT%20Solutions%2C%20I'd%20like%20a%20quote%20for%20backup%20solutions.">Request a backup quote</a>
         </article>
         <article>
           <h3>Disaster recovery solutions</h3>
@@ -200,14 +208,18 @@
             first? We help you plan the recovery order and set up a solution
             around the downtime your business can manage.
           </p>
+          <a class="service-link" href="https://wa.me/6589861167?text=Hi%20Rachel%20IT%20Solutions%2C%20I'd%20like%20a%20quote%20for%20disaster%20recovery.">Request a recovery quote</a>
         </article>
       </div>
     </section>
   </main>
 
-  <footer class="wrap">
+  <footer class="wrap" id="contact">
     <span>Rachel IT Solutions · Singapore</span>
-    <a href="https://wa.me/6587213530">WhatsApp +65 8721 3530</a>
+    <nav aria-label="Contact Rachel IT Solutions">
+      <a href="tel:+6589861167">Call +65 8986 1167</a>
+      <a href="https://wa.me/6589861167">Message on WhatsApp</a>
+    </nav>
   </footer>
 </body>
 </html>
