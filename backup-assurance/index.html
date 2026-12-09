@@ -34,9 +34,41 @@ function regionalSample(example) {
   return workload;
 }
 
+const residencySites = ["Singapore · Tampines", "Singapore · Jurong", "Singapore · Woodlands", "Malaysia · Kuala Lumpur", "Unverified site"];
+function singaporeSample(name, exception) {
+  const w = sample(name, 3);
+  w.residency = "Singapore only";
+  const code = exception ? "CLAIM" : "PAY";
+  w.copies = [
+    {role:"Original", medium:"Disk", site:residencySites[0], admin:"Operations"},
+    ...[0,1,2].map((n) => ({
+      role:"Backup", medium:n===0?"Disk":"Object storage",
+      site:residencySites[exception && n===2 ? 3 : n],
+      admin:n===0?"Operations":"Vault team", protection:"Immutable",
+      location:code+"-vault-0"+(n+1),
+      retainUntil:["2027-01-05T16:00","2027-04-30T16:00","2027-12-31T16:00"][n]
+    }))
+  ];
+  w.controls.forEach((c,i)=>{c.ref="DEMO-"+code+"-SG-P"+(i+1)});
+  return w;
+}
+function copyLabel(w,i) {
+  if(w.copies[i].role==="Original") return "Original";
+  return "Backup "+w.copies.slice(0,i+1).filter(c=>c.role==="Backup").length;
+}
+function residencyResult(w) {
+  const outside=[], unknown=[];
+  w.copies.forEach((c,i)=>{
+    const label=copyLabel(w,i)+" ("+(c.site||"Missing site")+")";
+    if(!residencySites.includes(c.site)||c.site==="Unverified site") unknown.push(label);
+    else if(!c.site.startsWith("Singapore · ")) outside.push(label);
+  });
+  const note=[outside.length?"Outside Singapore: "+outside.join(", "):"",unknown.length?"Verify: "+unknown.join(", "):""].filter(Boolean).join(". ");
+  return {state:outside.length?"Gap":unknown.length||!w.copies.length?"Unknown":"Met",note:note||"All recorded copies reside in Singapore."};
+}
 function seed() {
   return [sample("Finance archive",0),sample("Order processing",1),sample("Customer records",2),
-    sample("Warehouse inventory",3), ...regionalExamples.map(regionalSample)];
+    sample("Warehouse inventory",3), ...regionalExamples.map(regionalSample), singaporeSample("SG payroll archive",false), singaporeSample("SG claims archive",true)];
 }
 
 function restoreSamples(defaults, saved) {
@@ -53,6 +85,7 @@ function restoreSamples(defaults, saved) {
   });
 }
 function siteOptions(workload) {
+  if(workload.residency) return residencySites;
   const region = regionalExamples.find(example => example.name === workload.name);
   const defaults = region ? [region.primary, region.vault] : ["Primary","Secondary"];
   return [...new Set([...defaults, ...workload.copies.map(copy => copy.site)])];
@@ -101,6 +134,7 @@ function assess(w, now = Date.now()){
  }
  add("Application acceptance",w.accepted?"Met":"Unknown",w.accepted?"Owner accepted the restored test transaction.":"Awaiting owner acceptance.","R3");
  w.controls.forEach((c,i)=>add(c.label,c.state==="Gap"?"Gap":c.state==="Met"&&c.ref.trim()&&c.date&&c.owner.trim()?"Met":"Unknown",[c.ref||"No evidence reference",c.date,c.owner].filter(Boolean).join(" · "),"P"+(i+1)));
+ if(w.residency){const result=residencyResult(w);add("Singapore-only residency",result.state,result.note,"P4")}
  return checks;
 }
 function status(checks){return checks.some(x=>x.state==="Gap")?"Gap":checks.some(x=>x.state==="Unknown")?"Unknown":"Met";}
@@ -108,7 +142,7 @@ function status(checks){return checks.some(x=>x.state==="Gap")?"Gap":checks.some
 const key="backup-assurance-demo-v1", labels={All:"All workloads",Gap:"Control gaps",Unknown:"Missing evidence",Met:"Checks met"};
 const tabs=["Overview","Copies","Restore drill","Compliance","Review"];
 const el=id=>document.getElementById(id), escapeHTML=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"})[c]);
-let ws=seed(),filter="All",selected=1,tab="Overview",draft="",revision=0;
+let ws=seed(),filter="All",selected=ws.findIndex(w=>w.residency),tab="Overview",draft="",revision=0;
 try{const saved=JSON.parse(localStorage.getItem(key));ws=restoreSamples(ws,saved);}catch{}
 function announce(s){el("announce").textContent=s}
 function persist(){try{localStorage.setItem(key,JSON.stringify(ws));return true}catch{return false}}
@@ -126,7 +160,7 @@ function drawLocks(){
  rows.sort((a,b)=>(a.c.retainUntil||"").localeCompare(b.c.retainUntil||""));
  const content=rows.map(({w,wi,c,i})=>{
    const lock=retention(c);
-   return '<tr><td><button data-lock="'+wi+'" data-index="'+i+'">'+escapeHTML(w.name)+'</button></td><td>Copy '+(i+1)+'</td><td>'+escapeHTML(c.location||"Location unknown")+'</td><td>'+escapeHTML(c.retainUntil?.replace("T"," ")||"Unknown")+'</td><td><span class="badge '+lock.style+'">'+lock.label+'</span></td></tr>';
+   return '<tr><td><button data-lock="'+wi+'" data-index="'+i+'">'+escapeHTML(w.name)+'</button></td><td>'+copyLabel(w,i)+'</td><td>'+escapeHTML(w.residency?c.site+" / "+(c.location||"Unknown vault"):c.location||"Location unknown")+'</td><td>'+escapeHTML(c.retainUntil?.replace("T"," ")||"Unknown")+'</td><td><span class="badge '+lock.style+'">'+lock.label+'</span></td></tr>';
  }).join("");
  el("locks").innerHTML=content?'<div class="scroll"><table><thead><tr><th>Workload</th><th>Backup</th><th>Vault location</th><th>Retention expires (UTC)</th><th>Lock status</th></tr></thead><tbody>'+content+'</tbody></table></div>':'<p>No copies explicitly marked immutable. Open Copies to record a lock.</p>';
 }
@@ -146,11 +180,12 @@ function draw(){
  const w=ws[selected],cs=assess(w),state=status(cs);
  let body="";
  if(tab==="Overview")body='<h3>Control results</h3>'+checksHTML(cs);
- if(tab==="Copies")body=editor(w.copies.map((c,i)=>'<fieldset id="copy-'+i+'" tabindex="-1"><legend>'+c.role+' · Copy '+(i+1)+'</legend><div class="fields">'+choice("Storage medium","medium"+i,c.medium,["Disk","Tape","Object storage"])+choice("Site","site"+i,c.site,siteOptions(w))+choice("Administration","admin"+i,c.admin,["Operations","Vault team"])+backupFields(c,i)+'</div></fieldset>').join("")+'<p>Enter the vault name and region for each backup. For immutable copies, enter the UTC time when the retention lock ends. Unconfirmed marks older records that need their protection mode checked.</p><button type="button" data-copy="add">Add backup</button> '+(w.copies.length>1?'<button type="button" data-copy="remove">Remove last backup</button> ':''));
+ if(tab==="Copies")body=editor(w.copies.map((c,i)=>'<fieldset id="copy-'+i+'" tabindex="-1"><legend>'+copyLabel(w,i)+'</legend><div class="fields">'+choice("Storage medium","medium"+i,c.medium,["Disk","Tape","Object storage"])+choice("Site","site"+i,c.site,siteOptions(w))+choice("Administration","admin"+i,c.admin,["Operations","Vault team"])+backupFields(c,i)+'</div></fieldset>').join("")+'<p>Enter the vault name and region for each backup. For immutable copies, enter the UTC time when the retention lock ends. Unconfirmed marks older records that need their protection mode checked.</p><button type="button" data-copy="add">Add backup</button> '+(w.copies.length>1?'<button type="button" data-copy="remove">Remove last backup</button> ':''));
  if(tab==="Restore drill")body=editor('<div class="fields">'+field("Newest usable point (UTC)","point",w.point,"datetime-local")+field("Simulated outage (UTC)","outage",w.outage,"datetime-local")+field("Service accepted (UTC)","restored",w.restored,"datetime-local")+field("RPO target (hours)","rpo",w.rpo,"number")+field("RTO target (hours)","rto",w.rto,"number")+choice("Owner accepted transaction","accepted",w.accepted?"Yes":"Pending",["Yes","Pending"])+'</div><p>RPO measures the age of recoverable data at outage. RTO measures elapsed time until service acceptance.</p>')+checksHTML(cs.filter(c=>c.id.startsWith("R")));
- if(tab==="Compliance")body=editor('<p>Singapore PDPA example covering sections 24–26. Record the reviewer’s assessment for this workload. Use synthetic evidence references.</p>'+w.controls.map((c,i)=>'<fieldset><legend>'+c.label+'</legend><div class="fields">'+choice("Reviewer assessment","state"+i,c.state,["Unknown","Gap","Met"])+field("Evidence reference","ref"+i,c.ref)+field("Evidence date","date"+i,c.date,"date")+field("Control owner","owner"+i,c.owner)+'</div></fieldset>').join(""));
+ const residencyPanel=w.residency?'<h3>Singapore-only residency</h3><p>Sample contract requires the original and every backup to stay in Singapore. Each copy is checked against its recorded site.</p>'+checksHTML(cs.filter(c=>c.id==="P4")):'';
+ if(tab==="Compliance")body=residencyPanel+editor('<p>Singapore PDPA example covering sections 24–26. Record the reviewer’s assessment for this workload. Use synthetic evidence references.</p>'+w.controls.map((c,i)=>'<fieldset><legend>'+c.label+'</legend><div class="fields">'+choice("Reviewer assessment","state"+i,c.state,["Unknown","Gap","Met"])+field("Evidence reference","ref"+i,c.ref)+field("Evidence date","date"+i,c.date,"date")+field("Control owner","owner"+i,c.owner)+'</div></fieldset>').join(""));
  if(tab==="Review")body='<h3>Evidence review</h3><p>'+cs.filter(c=>c.state==="Met").length+' of '+cs.length+' controls met. Review each exception before accepting this sample assessment.</p>'+checksHTML(cs.filter(c=>c.state!=="Met"))+'<h3>AI review draft</h3><p>Generate a plain-language draft with a supported on-device browser model. Control results remain fixed.</p><button id="ai">Generate AI draft</button><pre id="draft">'+escapeHTML(draft)+'</pre><form id="sign"><label>Reviewer name or demo alias<input required maxlength="80" name="reviewer" value="'+escapeHTML(w.approval)+'"></label><p>Records review of the displayed findings, including unresolved items.</p><button>Record review</button></form><p>'+escapeHTML(w.approval?"Reviewed by "+w.approval:"Awaiting review")+'</p><button id="export">Download evidence JSON</button>';
- el("detail").innerHTML='<h2>'+escapeHTML(w.name)+'</h2><p>'+escapeHTML(siteSummary(w))+'</p>'+pill(state)+' <span> · '+cs.filter(c=>c.state==="Met").length+'/'+cs.length+' controls met</span><nav class="tabs" aria-label="Workload sections">'+tabs.map(t=>'<button data-tab="'+t+'" aria-pressed="'+(t===tab)+'">'+t+'</button>').join("")+'</nav>'+body;
+ el("detail").innerHTML='<h2>'+escapeHTML(w.name)+'</h2><p>'+escapeHTML(siteSummary(w))+'</p>'+(w.residency?'<p><b>Contract policy: Singapore only</b></p>':'')+pill(state)+' <span> · '+cs.filter(c=>c.state==="Met").length+'/'+cs.length+' controls met</span><nav class="tabs" aria-label="Workload sections">'+tabs.map(t=>'<button data-tab="'+t+'" aria-pressed="'+(t===tab)+'">'+t+'</button>').join("")+'</nav>'+body;
 }
 function inputs(w){
  const f=new FormData(el("edit")),v=k=>String(f.get(k)??"").trim();
